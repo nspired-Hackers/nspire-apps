@@ -53,9 +53,9 @@ local function INCH()
   return s
 end
 local function DRILLS()
-  local s = { title = "Drill finder", text = "", hint = "type a size: 5.1   0.201in   13/64   #7   up/down: next size", i = 1 }
+  local s = { title = "Drill finder", text = "", hint = "type a size: 5.1    0.201 in    13/64    n7 for #7    up/down: next", i = 1 }
   local function find(v) local b = 1e9; for i, d in ipairs(DR) do if math.abs(d[2] - v) < b then b = math.abs(d[2] - v); s.i = i end end s.v = v end find(5 / 25.4); s.text = "5"
-  function s:work() local t = self.text:gsub("%s*mm$", ""); local v; local up = self.text:upper():gsub("%s", ""); if D[up] then v = D[up] elseif D["#" .. up:gsub("#", "")] and up:find("#") then v = D[up] else local a, b = t:match("^(%d+)/(%d+)"); if a and tonumber(b) > 0 then v = a / b elseif tonumber((t:gsub("in$", ""):gsub("\"$", ""))) then v = tonumber((t:gsub("in$", ""):gsub("\"$", ""))); if not t:find("[in\"]") and v >= 0.5 then v = v / 25.4 end end end if v and v > 0 then find(v) end end
+  function s:work() local t = self.text:gsub("%s*mm$", ""); local v; local up = self.text:upper():gsub("%s", ""):gsub("^NO?%.?(%d+)$", "#%1"); if D[up] then v = D[up] elseif D["#" .. up:gsub("#", "")] and up:find("#") then v = D[up] else local a, b = t:match("^(%d+)/(%d+)"); if a and tonumber(b) > 0 then v = a / b elseif tonumber((t:gsub("in$", ""):gsub("\"$", ""))) then v = tonumber((t:gsub("in$", ""):gsub("\"$", ""))); if not t:find("[in\"]") and v >= 0.5 then v = v / 25.4 end end end if v and v > 0 then find(v) end end
   function s:char(c) if #self.text < 12 then self.text = (self.fresh and "" or self.text) .. c; self.fresh = nil; self:work() end end function s:del() self.text = self.text:sub(1, -2); self:work() end
   function s:arrow(k) self.i = U.clamp(self.i + ((k == "down" or k == "right") and 1 or -1), 1, #DR); self.v = DR[self.i][2] end
   s.fresh = true

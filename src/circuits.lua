@@ -2,7 +2,7 @@
 local C, W, H = U.C, U.W, U.H
 C.bg = { 16, 36, 34 }; C.card = { 28, 56, 52 }; C.sel = { 44, 84, 78 }; C.line = { 70, 118, 110 }; C.dim = { 164, 204, 196 }; C.acc = { 255, 214, 74 }; C.accText = { 40, 32, 0 }
 local NX, NY, SX, SY, X0, Y0 = 9, 5, 34, 32, 23, 38
-local S = U.load("circ", { parts = {}, logic = "A & B" })
+local S = U.load("circ", { parts = {}, logic = "A * B" })
 local KIND = { w = { "Wire" }, b = { "Battery", "V", { 1.5, 3, 4.5, 5, 6, 9, 12, 24 }, 9 }, r = { "Resistor", "ohm", { 10, 47, 100, 220, 330, 470, 1000, 2200, 4700, 10000, 47000, 100000 }, 330 }, l = { "LED" }, p = { "Bulb", "ohm", { 5, 10, 20, 50 }, 20 }, s = { "Switch" } }
 local LEDC = { { 255, 70, 60 }, { 90, 230, 90 }, { 90, 150, 255 }, { 255, 220, 80 } }; local LEDV = { 1.9, 2.1, 3, 2 }
 local function key(x, y, d) return x .. "," .. y .. "," .. d end           -- d 0: goes right, 1: goes down
@@ -107,9 +107,9 @@ local EX = {
 U.circ = { EX = EX, load = load_, B = B, run = run }
 
 -- ---- logic lab ----
-local LG = { title = "Logic lab", text = S.logic, inp = { A = false, B = false, C = false, D = false }, live = true, hint = "type: A & B | !C ^ D     1 to 4: flip an input     tab: ready made" }
+local LG = { title = "Logic lab", text = S.logic, inp = { A = false, B = false, C = false, D = false }, live = true, hint = "* and    + or    ^ xor    - not    1 to 4: flip an input    tab: ready made" }
 local function parse(s)
-  s = s:upper():gsub("%s*AND%s*", "&"):gsub("%s*XOR%s*", "^"):gsub("%s*NOR%s*", "~|"):gsub("%s*NAND%s*", "~&"):gsub("%s*OR%s*", "|"):gsub("NOT%s*", "!"):gsub("%s", ""):gsub("%*", "&"):gsub("%+", "|"); local p = 1
+  s = s:upper():gsub("%s*NAND%s*", "~&"):gsub("%s*AND%s*", "&"):gsub("%s*XOR%s*", "^"):gsub("%s*NOR%s*", "~|"):gsub("%s*OR%s*", "|"):gsub("%-", "!"):gsub("NOT%s*", "!"):gsub("%s", ""):gsub("%*", "&"):gsub("%+", "|"); local p = 1
   local expr
   local function atom() local c = s:sub(p, p); p = p + 1; if c == "!" or (c == "~" and not s:sub(p, p):find("[&|]")) then local a = atom(); return a and { "NOT", a } elseif c == "(" then local e = expr(1); if s:sub(p, p) ~= ")" then return nil end p = p + 1; return e elseif c:find("^[A-D]$") then return { c } end end
   local OP = { ["|"] = { 1, "OR" }, ["~|"] = { 1, "NOR" }, ["^"] = { 2, "XOR" }, ["&"] = { 3, "AND" }, ["~&"] = { 3, "NAND" } }
@@ -119,14 +119,14 @@ end
 local function ev(e, m) local o = e[1]; if #o == 1 then return m[o] end local a = ev(e[2], m); if o == "NOT" then return not a end local b = ev(e[3], m); if o == "AND" then return a and b elseif o == "OR" then return a or b elseif o == "XOR" then return a ~= b elseif o == "NAND" then return not (a and b) end return not (a or b) end
 U.logic = function(s, m) local e = parse(s); if not e then return nil end return ev(e, m) end
 function LG:open() self:work() end
-function LG:work() self.e = parse(self.text); self.vars = {}; for _, n in ipairs({ "A", "B", "C", "D" }) do if self.text:upper():gsub("AND", "&"):gsub("NAND", ""):find(n) then self.vars[#self.vars + 1] = n end end if self.e then S.logic = self.text; keep() end end
-function LG:char(c) if c:find("^[1-4]$") then local n = ("ABCD"):sub(tonumber(c), tonumber(c)); self.inp[n] = not self.inp[n] elseif #self.text < 40 then self.text = self.text .. c; self:work() end end
+function LG:work() self.e = parse(self.text); self.vars = {}; for _, n in ipairs({ "A", "B", "C", "D" }) do if self.text:upper():gsub("NAND", ""):gsub("AND", ""):find(n) then self.vars[#self.vars + 1] = n end end if self.e then S.logic = self.text; keep() end end
+function LG:char(c) if c:find("^[1-4]$") then local n = ("ABCD"):sub(tonumber(c), tonumber(c)); self.inp[n] = not self.inp[n] elseif #self.text < 48 then self.text = self.text .. c; self:work() end end
 function LG:del() self.text = self.text:sub(1, -2); self:work() end
-function LG:tab() local L = { { "Half adder: sum", "A ^ B" }, { "Half adder: carry", "A & B" }, { "Full adder: sum", "A ^ B ^ C" }, { "Full adder: carry", "A & B | C & (A ^ B)" }, { "2 to 1 selector", "A & !C | B & C" }, { "Majority of three", "A & B | B & C | A & C" }, { "XOR from NANDs", "(A ~& (A ~& B)) ~& (B ~& (A ~& B))" }, { "Same or not", "!(A ^ B)" } }; local r = {}; for _, q in ipairs(L) do r[#r + 1] = { text = q[1], sub = q[2], act = function() U.back(); self.text = q[2]; self:work() end } end U.go(U.menu("Ready made", r)) end
+function LG:tab() local L = { { "Half adder: sum", "A ^ B" }, { "Half adder: carry", "A * B" }, { "Full adder: sum", "A ^ B ^ C" }, { "Full adder: carry", "A*B + C*(A^B)" }, { "2 to 1 selector", "A*-C + B*C" }, { "Majority of three", "A*B + B*C + A*C" }, { "XOR from NANDs", "(A nand (A nand B)) nand (B nand (A nand B))" }, { "Same or not", "-(A ^ B)" } }; local r = {}; for _, q in ipairs(L) do r[#r + 1] = { text = q[1], sub = q[2], act = function() U.back(); self.text = q[2]; self:work() end } end U.go(U.menu("Ready made", r)) end
 local GC = { AND = { 90, 180, 255 }, OR = { 255, 170, 80 }, XOR = { 200, 130, 255 }, NOT = { 255, 110, 120 }, NAND = { 80, 210, 200 }, NOR = { 240, 210, 90 } }
 function LG:paint(gc)
-  U.box(gc, 6, 26, 306, 24, 7, C.card); gc:setFont("sansserif", "b", 12); U.text(gc, U.fit(gc, self.text, 290) .. (math.floor(U.now() / 450) % 2 == 0 and "|" or ""), 14, 29, C.text, 12, "b")
-  if not self.e then U.text(gc, "Not finished yet: use A B C D with & | ^ ! ( )", W / 2, 110, C.dim, 10, "r", 0) return end
+  U.box(gc, 6, 26, 306, 24, 7, C.card); local z = #self.text > 26 and 9 or 12; gc:setFont("sansserif", "b", z); U.text(gc, U.fit(gc, self.text, 290) .. (math.floor(U.now() / 450) % 2 == 0 and "|" or ""), 14, z == 9 and 31 or 29, C.text, z, "b")
+  if not self.e then U.text(gc, "Not finished yet: use A B C D with * + ^ - ( )", W / 2, 110, C.dim, 10, "r", 0) return end
   local n = #self.vars; local rows = 2 ^ n; local tw = n * 17 + 34; local tx = 312 - tw; local rh = rows > 8 and 8.4 or 15
   for i, v in ipairs(self.vars) do U.text(gc, v, tx + i * 17 - 6, 53, C.acc, 9, "b", 0) end U.text(gc, "out", tx + tw - 14, 53, C.acc, 9, "b", 0)
   for r = 0, rows - 1 do local m, now = {}, true; for i, v in ipairs(self.vars) do m[v] = math.floor(r / 2 ^ (n - i)) % 2 == 1; if m[v] ~= self.inp[v] then now = false end end local y = 66 + r * rh; if now then U.box(gc, tx - 2, y + 0.5, tw + 2, rh, 3, C.sel) end for i, v in ipairs(self.vars) do U.text(gc, m[v] and 1 or 0, tx + i * 17 - 6, y - (rh < 10 and 1.5 or 0), m[v] and C.text or C.line, rh < 10 and 7 or 10, "b", 0) end local o = ev(self.e, m); U.text(gc, o and 1 or 0, tx + tw - 14, y - (rh < 10 and 1.5 or 0), o and C.good or C.bad, rh < 10 and 7 or 10, "b", 0) end

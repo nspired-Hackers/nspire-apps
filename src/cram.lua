@@ -29,7 +29,7 @@ local function STUDY(d, mode, flip)
   end
   local function mark(good) local c = d.c[g.i]; g.n = g.n + 1; S.seen = S.seen + 1; if good then g.ok = g.ok + 1; S.right = S.right + 1; g.streak = g.streak + 1; c[3] = math.min(5, c[3] + 1) else g.streak = 0; c[3] = 1 end g.wait[g.i] = g.n + (good and GAP[c[3]] or 2); g.res = good; keep() end
   next_()
-  local function plain(s) return (s:gsub("\195\177", "n"):gsub("\195\161", "a"):gsub("\195\169", "e"):gsub("\195\173", "i"):gsub("\195\179", "o"):gsub("\195\186", "u"):lower():gsub("[%s%.,'%-]", "")) end
+  local function plain(s) return (s:gsub("\195\177", "n"):gsub("\195\161", "a"):gsub("\195\169", "e"):gsub("\195\173", "i"):gsub("\195\179", "o"):gsub("\195\186", "u"):lower():gsub("(%a)%-(%a)", "%1%2"):gsub("[%s%.,']", "")) end
   function g:enter()
     if self.show then if mode ~= "flip" then next_() end return end
     if mode == "flip" then self.show = true; self.t = 0 elseif mode == "type" and self.text ~= "" then self.show = true; self.t = 0; mark(plain(self.text) == plain(d.c[self.i][B])) elseif mode == "pick" and self.sel then self:char(tostring(self.sel)) end
@@ -60,12 +60,19 @@ local function STUDY(d, mode, flip)
 end
 local function parse(t, d) local n = 0; for l in (t .. "\n"):gmatch("(.-)[\r\n;]+") do local a, b = l:match("^%s*(.-)%s*=%s*(.-)%s*$"); if not a then a, b = l:match("^%s*(.-)%s*\t%s*(.-)%s*$") end if a and a ~= "" and b ~= "" then d.c[#d.c + 1] = { a, b, 1 }; n = n + 1 end end return n end
 U.cramParse = parse
+-- front, then back, then the next card, until esc
+local function ADD(d, n)
+  n = n or 0
+  U.ask("Card " .. n + 1 .. ": front", "", function(a)
+    U.ask("Card " .. n + 1 .. ": back", "", function(b) d.c[#d.c + 1] = { a, b, 1 }; keep(); U.toast("Added. esc when you are done", "good"); ADD(d, n + 1) end, "Front: " .. a)
+  end, "Type the front, press enter, then type the back. Long list? Write lines of  front = back  on a Notes page, copy them, and press ctrl + V in the Cards screen.")
+end
 local function EDIT(d)
   local m; m = U.menu(d.name, function()
-    local r = { { text = "Add cards", right = "+", act = function() U.ask("New card", "", function(t) local n = parse(t, d); if n == 0 then U.toast("Type it as front = back", "bad") else keep(); U.toast(n .. " added", "good") end end, "front = back      Use ; between cards to add several at once. To bring in a long list, copy it on a Notes page and press ctrl + V on this screen.") end },
+    local r = { { text = "Add cards", right = "+", act = function() ADD(d) end },
       { text = "Rename the deck", act = function() U.ask("Deck name", d.name, function(t) d.name = t; m.title = t; keep() end) end }, { text = "Start over", sub = "Forget which cards you know", act = function() for _, c in ipairs(d.c) do c[3] = 1 end keep(); U.toast("All cards are new again") end },
       { text = "Delete the deck", act = function() U.yes("Delete " .. d.name .. "?", "This cannot be undone", function() for i, q in ipairs(S.decks) do if q == d then table.remove(S.decks, i) end end keep(); U.home() end) end }, { text = #d.c .. " CARDS. ENTER TO CHANGE ONE", head = true } }
-    for i, c in ipairs(d.c) do r[#r + 1] = { text = c[1], sub = c[2], dot = BOXC[c[3]], act = function() U.go(U.menu("Card", { { text = "Change it", act = function() U.back(); U.ask("Change card", c[1] .. " = " .. c[2], function(t) local q = { c = {} }; if parse(t, q) == 1 then c[1], c[2] = q.c[1][1], q.c[1][2]; keep() end end) end }, { text = "Remove it", act = function() table.remove(d.c, i); keep(); U.back() end } })) end } end
+    for i, c in ipairs(d.c) do r[#r + 1] = { text = c[1], sub = c[2], dot = BOXC[c[3]], act = function() U.go(U.menu("Card", { { text = "Change it", act = function() U.back(); U.ask("Front of the card", c[1], function(a) U.ask("Back of the card", c[2], function(b) c[1], c[2] = a, b; keep() end, a) end) end }, { text = "Remove it", act = function() table.remove(d.c, i); keep(); U.back() end } })) end } end
     return r
   end)
   function m:paste(t) local n = parse(t, d); keep(); U.toast(n > 0 and n .. " cards pasted" or "No front = back lines found", n > 0 and "good" or "bad") end

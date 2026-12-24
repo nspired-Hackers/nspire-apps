@@ -1,4 +1,4 @@
--- Units : type a measurement, see it in everything else.   65 mph    5'11"    lbf*ft/s to W    3 cups + 2 tbsp
+-- Units : type a measurement, see it in everything else.   65 mph    5 ft 11 in    lbf*ft/s to W    3 cups + 2 tbsp
 local C, W = U.C, U.W
 C.bg = { 14, 26, 30 }; C.card = { 26, 46, 52 }; C.sel = { 38, 70, 78 }; C.line = { 60, 100, 108 }; C.dim = { 160, 192, 196 }; C.acc = { 64, 214, 190 }; C.accText = { 4, 34, 30 }
 -- dimensions: length mass time current temperature amount light data angle people
@@ -150,7 +150,7 @@ function U.read(line)
       local lead = left:sub(pos, s_):gsub("%s+$", ""); if lead ~= "" and uexp(lead) and not left:sub(s_, e_):find("^%-%d") then q = left:sub(s_, s_):find("[\"']") and s_ + 1 or s_ break end q = e_ + 1
     end
     local us = left:sub(pos, q - 1):gsub("^%s+", ""):gsub("%s+$", ""); pos = q
-    if us == "" and u0 and units["'"] and u0 == units["'"] then us = "\"" end
+    if us == "" and u0 and math.abs(u0.f - 0.3048) < 1e-9 and same(u0, units.m) then us = "in" end   -- 5 ft 11
     if us == "" then return nil, "Add a unit, like 65 mph" end
     local u = uexp(us); if not u then return nil, "I do not know \"" .. us .. "\"" end
     if u0 and not same(u, u0) then return nil, "Those do not add up" end
@@ -198,7 +198,7 @@ end
 function main:paint(gc)
   U.box(gc, 6, 26, W - 12, 26, 7, C.card); gc:setFont("sansserif", "b", 12)
   local s = self.text; while #s > 1 and gc:getStringWidth(s .. "|") > W - 36 do s = s:sub(2) end
-  if s == "" then U.text(gc, "Try  5'11\"  or  lbf*ft/s to W", 16, 30, C.line, 12) end
+  if s == "" then U.text(gc, "Try  5 ft 11 in  or  3 cups to mL", 16, 30, C.line, 12) end
   U.text(gc, s .. (math.floor(U.now() / 450) % 2 == 0 and "|" or ""), 16, 30, C.text, 12, "b")
   local y0 = 56
   if self.big then gc:setFont("sansserif", "b", 16); U.text(gc, U.fit(gc, "= " .. self.big[1] .. " " .. self.big[2], W - 24), W / 2, 55, C.acc, 16, "b", 0); y0 = 80 end

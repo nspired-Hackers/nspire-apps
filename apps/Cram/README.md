@@ -12,6 +12,6 @@ Flip cards, multiple choice or type the answer. Cards you miss come back within 
 | right / left | Knew it / missed it |
 | 1 to 4 | Pick an answer |
 
-To add a lot of cards, write `front = back` lines on a Notes page, copy them, open the deck under Cards and press ctrl + V.
+To add a card, type its front, press enter, then type its back. For a long list, write `front = back` lines on a Notes page, copy them, open the deck under Cards and press ctrl + V.
 
 **Get it:** [send it from the Upload hub](https://ottercadgh.github.io/upload/) or [download Cram.tns](https://github.com/nspired-Hackers/nspire-apps/raw/main/apps/Cram/Cram.tns)

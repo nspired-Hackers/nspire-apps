@@ -97,6 +97,37 @@ for _ in range(400):
     for v in top.values(): tally[v] = tally.get(v, 0) + 1
 ok("fate: a 7 sided die is fair", sorted(tally) == list(range(1, 8)) and max(tally.values()) / min(tally.values()) < 1.25, tally)
 
+# ---- everything an app asks for can be typed on the CX keypad (sim.type refuses anything else) ----
+s = load("units"); L = s.lua; names = [n for c in s.lua.eval("U.cats").values() for n in c["list"].values()]; fail = []
+for fancy in (False, True):
+    for n in names:
+        s.esc()
+        try: s.type("2 " + n, fancy)
+        except AssertionError as e: fail.append((n, str(e))); continue
+        if s.ev("U.top().err") or not s.ev("#U.top().rows"): fail.append((n, s.ev("U.top().err")))
+ok("keypad: all %d units can be typed" % len(names), not fail, fail[:8])
+for line, want in {"5 ft 11 in": 1.8034, "5 ft 11": 1.8034, "6 ft 2 to cm": 1.8796, "3 cups + 2 tbsp": 0.000739338, "10 kg per m^3": 10, "9.81 m/s^2": 9.81, "lbf*ft/s to W": 1.355818}.items():
+    for fancy in (False, True):
+        s.esc(); s.type(line, fancy); g = read(s.ev("U.top().text")); ok("keypad: units reads %s%s" % (line, " (math symbols)" if fancy else ""), g and abs(g / want - 1) < 1e-5, g)
+s = load("circuits"); lg = s.lua.globals().U.logic; T = lambda **k: s.lua.table_from({n: bool(k.get(n)) for n in "ABCD"}); fail = []
+s.lua.execute("U.go(U.logicLab)"); s.tab()
+for r in list(s.ev("U.top().rows").values()) or []:
+    s.lua.execute("U.logicLab.text=''")
+    try: s.lua.globals().U.back(); s.type(r["sub"].replace("^", "^"))
+    except AssertionError as e: fail.append((r["sub"], str(e)))
+    if s.ev("U.logicLab.text") != r["sub"] or not s.ev("U.logicLab.e ~= nil"): fail.append((r["sub"], s.ev("U.logicLab.text")))
+    s.lua.execute("U.go(U.logicLab)")
+ok("keypad: every ready made circuit can be typed", not fail, fail)
+same = [("A*B + C*(A^B)", "A & B | C & (A ^ B)"), ("-(A^B)", "!(A ^ B)"), ("A nand B", "!(A & B)"), ("A nor B", "!(A | B)"), ("A and not B or C", "A & !B | C"), ("A xor B", "A ^ B"), ("(A nand (A nand B)) nand (B nand (A nand B))", "A ^ B")]
+ok("keypad: logic words and keys mean the same as the symbols", all(bool(lg(a, T(A=i & 1, B=i & 2, C=i & 4))) == bool(lg(b, T(A=i & 1, B=i & 2, C=i & 4))) and lg(a, T()) is not None for a, b in same for i in range(8)))
+s = load("shop"); s.down(2); s.enter(); s.down(0); hits = {}
+for t, want in {"5.1": 0.2008, "0.201 in": 0.201, "13/64": 0.2031, "n7": 0.201, "n 29": 0.136, "F": 0.257, "1/4 in": 0.25}.items():
+    s.lua.execute("U.top().text='' U.top().fresh=nil"); s.type(t); hits[t] = (round(s.ev("U.top().v"), 4), want)
+ok("keypad: drill finder", all(abs(a - b) < 6e-4 for a, b in hits.values()), hits)
+s = load("cram"); n0 = s.ev("0"); s.up(); s.enter(); s.type("Physics"); s.enter(); s.enter()
+for a, b in (("Force", "m a"), ("Work", "F d")): s.type(a); s.enter(); s.type(b); s.enter()
+s.esc(); ok("keypad: cram cards go in one side at a time", s.has("2 CARDS") and s.has("Force") and s.has("m a"), s.texts()[:12])
+
 # ---- saving, and random button mashing on everything ----
 for name in ("fate", "units", "cast", "putt", "pet", "hotseat", "shop", "circuits", "cram"):
     s = load(name); G = s.lua.globals(); n = 0

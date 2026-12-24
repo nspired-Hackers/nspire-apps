@@ -202,7 +202,11 @@ function on.escapeKey() if not send("esc") then U.back() end end
 function on.tabKey() send("tab") end
 function on.backspaceKey() send("del") end
 on.deleteKey = on.backspaceKey
-function on.charIn(c) send("char", c) end
+-- The CX keypad has letters, digits, space and  . , + - x / ^ ( ) =  but no quote, apostrophe, colon, semicolon,
+-- # or & keys, so no app may need those. Keys that send a math symbol become the plain character here.
+local PLAIN = { ["\195\183"] = "/", ["\195\151"] = "*", ["\194\183"] = "*", ["\226\136\151"] = "*", ["\226\136\146"] = "-", ["\226\128\147"] = "-",
+  ["\239\128\128"] = "E", ["\194\178"] = "^2", ["\226\128\178"] = "'", ["\226\128\179"] = "\"", ["\226\128\153"] = "'", ["\226\128\156"] = "\"", ["\226\128\157"] = "\"" }
+function on.charIn(c) send("char", PLAIN[c] or c) end
 function on.mouseMove(x, y) local s = U.top(); if s and s.move then s:move(x, y); if not s.live then U.redraw() end end end
 function on.mouseDown(x, y) send("click", x, y) end
 function on.paste() local t = clipboard.getText(); if t then send("paste", t) end end

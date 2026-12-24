@@ -84,7 +84,13 @@ class Sim:
         self.ops = []; self.lua.globals().sim_paint(); self.frames += 1
     def key(self, name, *a):
         self.lua.globals().sim_key(name, *a); self.step(2)
-    def type(self, text):
+    # What the CX and CX II keypad can send without digging through a symbol menu
+    KEYS = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,+-*/^()=")
+    REAL = {"/": "\u00f7", "*": "\u00d7", "-": "\u2212"}           # the fancy versions some keys may send instead
+    def type(self, text, fancy=False):
+        bad = set(text) - self.KEYS
+        assert not bad, "the keypad has no key for " + " ".join(sorted(bad))
+        if fancy: text = [self.REAL.get(c, c).encode("utf-8").decode("latin-1") for c in text]
         for ch in text: self.lua.globals().sim_key("charIn", ch)
         self.step(2)
     def ev(self, code): return self.lua.eval(code)

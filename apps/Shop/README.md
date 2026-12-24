@@ -10,7 +10,7 @@ Metric and inch screws, tap drills, clearance holes, a drill finder, sheet metal
 |---|---|
 | arrows | Next size or field |
 | f | Metric screws: coarse or fine thread |
-| type | Drill finder and calculators |
+| type | Drill finder and calculators. A #7 drill is `n7` |
 
 3D printing numbers are starting points. Check anything critical against your own standard.
 

@@ -13,4 +13,6 @@ Windmills, sand, water, ice, slopes, portals and moving gates. Pass the calculat
 | enter | Hit |
 | touchpad | Point and click to aim and hit |
 
+Want to play a friend on another calculator? [Putt Online](https://github.com/nspired-Hackers/nternet-Link#putt-online) does that over Wi-Fi with an nternet-Link.
+
 **Get it:** [send it from the Upload hub](https://ottercadgh.github.io/upload/) or [download Putt.tns](https://github.com/nspired-Hackers/nspire-apps/raw/main/apps/Putt/Putt.tns)

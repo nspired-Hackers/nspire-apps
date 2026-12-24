@@ -14,6 +14,7 @@ Batteries, resistors, LEDs, bulbs, switches and wires, with live voltage and cur
 | f | Turn a part around |
 | enter | Flip a switch |
 | tab | Menu, examples and the logic lab |
+| × + ^ (−) | In the logic lab: and, or, xor, not. The words work too |
 
 Steady state DC only: no capacitors or AC.
 
